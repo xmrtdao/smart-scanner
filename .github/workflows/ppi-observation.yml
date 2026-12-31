@@ -47,7 +47,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prettier --write "src/lib/ppi*.ts" "src/routes/api/ppi/**/*.ts" "src/types/**/*.d.ts" src/lib/ai.server.ts src/lib/scan.functions.ts src/lib/ebay.server.ts scripts/test-ppi-fixture.mjs scripts/test-ppi-migration.py
+      - run: npx prettier --write "src/lib/ppi*.ts" "src/routes/api/ppi/**/*.ts" "src/types/**/*.d.ts" src/lib/ai.server.ts src/lib/scan.functions.ts src/lib/ebay.server.ts scripts/test-ppi-fixture.mjs
       - run: npm run lint
       - uses: actions/setup-python@v5
         with:
