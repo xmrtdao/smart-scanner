@@ -136,7 +136,7 @@ export async function reviewObservation(
   }
 
   const timestamp = now();
-  await db.batch([
+  const results = await db.batch([
     db
       .prepare(
         `UPDATE ppi_observation_state
@@ -148,10 +148,14 @@ export async function reviewObservation(
       .prepare(
         `INSERT INTO ppi_observation_events (
           event_id, observation_id, event_type, actor_id, reason, event_json, created_at
-        ) VALUES (?, ?, ?, ?, ?, '{}', ?)`,
+        )
+        SELECT ?, ?, ?, ?, ?, '{}', ? WHERE changes() = 1`,
       )
       .bind(makeId(), observationId, decision, actorId, reason, timestamp),
   ]);
+  if (!results[0]?.meta?.changes) {
+    throw new Error("Observation was already reviewed by another request");
+  }
 }
 
 export async function recordCorrection(
@@ -178,7 +182,7 @@ export async function recordCorrection(
   await db.batch([
     db
       .prepare(
-        "UPDATE ppi_observation_state SET status = 'superseded', updated_at = ? WHERE observation_id = ?",
+        "UPDATE ppi_observation_state SET status = 'superseded', updated_at = ? WHERE observation_id = ? AND status != 'superseded'",
       )
       .bind(timestamp, originalObservationId),
     db
@@ -186,7 +190,8 @@ export async function recordCorrection(
         `INSERT INTO ppi_observation_events (
           event_id, observation_id, event_type, actor_id, reason,
           related_observation_id, event_json, created_at
-        ) VALUES (?, ?, 'correction_recorded', ?, ?, ?, '{}', ?)`,
+        )
+        SELECT ?, ?, 'correction_recorded', ?, ?, ?, '{}', ? WHERE changes() = 1`,
       )
       .bind(
         makeId(),
