@@ -7,6 +7,7 @@ on:
       - "src/lib/ppi-observation.ts"
       - "src/lib/ppi-ledger.server.ts"
       - "src/lib/ppi-auth.server.ts"
+      - "src/lib/ppi-access-token.ts"
       - "src/routes/api/ppi/**"
       - "src/types/**"
       - "src/lib/ebay.server.ts"
