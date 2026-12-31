@@ -208,3 +208,32 @@ export const researchPrices = createServerFn({ method: "POST" })
       risks: Array.isArray(research.risks) ? research.risks : [],
     };
   });
+
+const ObservationSearchInput = z.object({ query: z.string().trim().min(2).max(200) });
+
+/**
+ * Research endpoint: returns validated, provenance-tagged observations.
+ * It does not persist them or imply transaction verification.
+ */
+export const collectPriceObservations = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => ObservationSearchInput.parse(input))
+  .handler(async ({ data }) => {
+    const [{ fetchEbayPriceObservations }, { validatePriceObservation }] = await Promise.all([
+      import("./ebay.server"),
+      import("./ppi-observation"),
+    ]);
+    const candidates = await fetchEbayPriceObservations(data.query);
+    const accepted = [];
+    const rejected = [];
+    for (const candidate of candidates) {
+      const result = validatePriceObservation(candidate);
+      if (result.ok) accepted.push(result.observation);
+      else rejected.push({ sourceRecordId: candidate.source.sourceRecordId, issues: result.issues });
+    }
+    return {
+      observations: accepted,
+      rejected,
+      count: accepted.length,
+      notice: "These are unverified eBay asking-price observations, not completed-sale prices.",
+    };
+  });
