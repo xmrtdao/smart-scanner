@@ -1,0 +1,447 @@
+{
+  "datasetId": "xmrt-ppi-cr-household-essentials-pilot-v0.1",
+  "datasetType": "secondary-source-pipeline-fixture",
+  "market": null,
+  "currency": "CRC",
+  "snapshotCapturedAt": "2026-12-31T19:32:53.661Z",
+  "source": {
+    "name": "Precios CR",
+    "description": "Secondary online price comparison aggregator. Not the underlying retailer of record.",
+    "methodologyUrl": "https://www.precioscr.com/canasta",
+    "disclaimer": "Published catalog/asking-price data; not transaction evidence. Underlying confirmation dates are retained per observation."
+  },
+  "methodology": {
+    "basketDefinition": "Four staple categories only: white rice per kg, 2% liquid milk per litre, black beans per kg, and white sugar per kg.",
+    "normalization": "Values copied from the aggregator's normalized price-per-unit table; package/variant identity retained separately.",
+    "exclusions": [
+      "Eggs excluded because the source describes a typical-weight assumption when converting package weight to 30 units.",
+      "No geographic assignment because the cited product pages do not establish seller locality for each price.",
+      "No taxes/shipping adjustment because the source pages do not specify these consistently.",
+      "No national representativeness or official CPI claim."
+    ],
+    "eligibility": "Pipeline fixture only. Not eligible for a published PPI until direct source validation, market assignment, canonical SKU review, basket weighting and independent methodology review."
+  },
+  "observationCount": 12,
+  "observations": [
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000001",
+      "product": {
+        "canonicalProductId": "cr-cba:white-rice",
+        "variantId": "Arroz Indiana 80% grano entero - 3000 g",
+        "category": "household_food_essentials",
+        "title": "Arroz blanco",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "333.33",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/arroz",
+        "sourceRecordId": "precioscr:arroz:walmart:2026-12-07",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-07",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000002",
+      "product": {
+        "canonicalProductId": "cr-cba:white-rice",
+        "variantId": "Arroz Tío Pelón 91% grano entero - 1,8 kg",
+        "category": "household_food_essentials",
+        "title": "Arroz blanco",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "388.89",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/arroz",
+        "sourceRecordId": "precioscr:arroz:maxipalí:2026-12-15",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-15",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000003",
+      "product": {
+        "canonicalProductId": "cr-cba:white-rice",
+        "variantId": "Arroz Indiana 91% grano entero - 8000 g",
+        "category": "household_food_essentials",
+        "title": "Arroz blanco",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "546.25",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/arroz",
+        "sourceRecordId": "precioscr:arroz:más-x-menos:2026-12-28",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-28",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000004",
+      "product": {
+        "canonicalProductId": "cr-cba:milk-2pct",
+        "variantId": "Leche Semidescremada Dos Pinos Pasteurizada y Homogenizada - 670 ml",
+        "category": "household_food_essentials",
+        "title": "Leche líquida 2% grasa",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "701.49",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "litre",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/leche",
+        "sourceRecordId": "precioscr:leche:maxipalí:2026-12-25",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-25",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000005",
+      "product": {
+        "canonicalProductId": "cr-cba:milk-2pct",
+        "variantId": "Leche Semidescremada Dos Pinos Líquida - 1 gal",
+        "category": "household_food_essentials",
+        "title": "Leche líquida 2% grasa",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "726.47",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "litre",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/leche",
+        "sourceRecordId": "precioscr:leche:más-x-menos:2026-12-23",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-23",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000006",
+      "product": {
+        "canonicalProductId": "cr-cba:milk-2pct",
+        "variantId": "Leche Semidescremada Dos Pinos Líquida - 1 gal",
+        "category": "household_food_essentials",
+        "title": "Leche líquida 2% grasa",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "726.47",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "litre",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/leche",
+        "sourceRecordId": "precioscr:leche:walmart:2026-12-27",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-27",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000007",
+      "product": {
+        "canonicalProductId": "cr-cba:black-beans",
+        "variantId": "Frijol negro Suli - 700 g",
+        "category": "household_food_essentials",
+        "title": "Frijol negro",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "1042.86",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/frijol-negro",
+        "sourceRecordId": "precioscr:frijol-negro:maxipalí:2026-12-27",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-27",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000008",
+      "product": {
+        "canonicalProductId": "cr-cba:black-beans",
+        "variantId": "Frijoles Negros Indiana - 3000 g",
+        "category": "household_food_essentials",
+        "title": "Frijol negro",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "1103.33",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/frijol-negro",
+        "sourceRecordId": "precioscr:frijol-negro:más-x-menos:2026-12-27",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-27",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000009",
+      "product": {
+        "canonicalProductId": "cr-cba:black-beans",
+        "variantId": "Frijoles Negros Indiana - 3000 g",
+        "category": "household_food_essentials",
+        "title": "Frijol negro",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "1103.33",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/frijol-negro",
+        "sourceRecordId": "precioscr:frijol-negro:walmart:2026-12-29",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-29",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000010",
+      "product": {
+        "canonicalProductId": "cr-cba:white-sugar",
+        "variantId": "Azúcar Doña María Regular Blanca - 5 kg",
+        "category": "household_food_essentials",
+        "title": "Azúcar blanca",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "660.00",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/azucar",
+        "sourceRecordId": "precioscr:azucar:más-x-menos:2026-12-13",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-13",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000011",
+      "product": {
+        "canonicalProductId": "cr-cba:white-sugar",
+        "variantId": "Azúcar Doña María Regular Blanca - 5 kg",
+        "category": "household_food_essentials",
+        "title": "Azúcar blanca",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "660.00",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/azucar",
+        "sourceRecordId": "precioscr:azucar:walmart:2026-12-16",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-16",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    },
+    {
+      "schemaVersion": "1.0",
+      "observationId": "00000000-0000-4000-8000-000000000012",
+      "product": {
+        "canonicalProductId": "cr-cba:white-sugar",
+        "variantId": "Azúcar Blanca Suli - 2 kg",
+        "category": "household_food_essentials",
+        "title": "Azúcar blanca",
+        "condition": "new"
+      },
+      "price": {
+        "amount": "700.00",
+        "currency": "CRC",
+        "quantity": "1",
+        "unit": "kg",
+        "taxIncluded": "unknown",
+        "shippingIncluded": "unknown",
+        "promotion": "unknown"
+      },
+      "priceBasis": "asking_price",
+      "availability": "unknown",
+      "source": {
+        "sourceType": "price_aggregator",
+        "sourceName": "Precios CR",
+        "sourceUrl": "https://www.precioscr.com/precio/azucar",
+        "sourceRecordId": "precioscr:azucar:maxipalí:2026-12-12",
+        "capturedAt": "2026-12-31T19:32:53.661Z",
+        "sourceConfirmedAt": "2026-12-12",
+        "collectorId": "xmrtdao-ppi-pilot",
+        "collectionMethod": "manual_entry"
+      },
+      "quality": {
+        "verification": "source_checked"
+      }
+    }
+  ]
+}
