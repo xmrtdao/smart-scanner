@@ -12,6 +12,19 @@ CREATE TABLE IF NOT EXISTS ppi_products (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS ppi_product_events (
+  event_id TEXT PRIMARY KEY,
+  canonical_product_id TEXT NOT NULL,
+  event_type TEXT NOT NULL CHECK (event_type IN ('created', 'activated', 'retired')),
+  actor_id TEXT NOT NULL,
+  reason TEXT,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (canonical_product_id) REFERENCES ppi_products(canonical_product_id)
+);
+
+CREATE INDEX IF NOT EXISTS ppi_product_events_timeline
+  ON ppi_product_events(canonical_product_id, created_at);
+
 CREATE TABLE IF NOT EXISTS ppi_observations (
   observation_id TEXT PRIMARY KEY,
   canonical_product_id TEXT NOT NULL,
@@ -90,4 +103,16 @@ CREATE TRIGGER IF NOT EXISTS ppi_observation_events_no_delete
 BEFORE DELETE ON ppi_observation_events
 BEGIN
   SELECT RAISE(ABORT, 'PPI events are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS ppi_product_events_no_update
+BEFORE UPDATE ON ppi_product_events
+BEGIN
+  SELECT RAISE(ABORT, 'PPI product events are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS ppi_product_events_no_delete
+BEFORE DELETE ON ppi_product_events
+BEGIN
+  SELECT RAISE(ABORT, 'PPI product events are append-only');
 END;
