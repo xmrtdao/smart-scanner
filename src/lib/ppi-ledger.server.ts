@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   PriceObservationSchema,
   observationDedupKey,
@@ -51,6 +52,7 @@ export async function submitObservation(
   input: unknown,
   actorId: string,
 ): Promise<{ observationId: string; state: ObservationState; candidateDedupKey: string }> {
+  if (!actorId.trim()) throw new Error("An authenticated actor ID is required");
   const observation = PriceObservationSchema.parse(input);
   if (observation.product.canonicalProductId.startsWith("unresolved:")) {
     throw new Error("Observation requires canonical product matching before ledger submission");
@@ -125,6 +127,7 @@ export async function reviewObservation(
   actorId: string,
   reason: string,
 ): Promise<void> {
+  if (!actorId.trim()) throw new Error("An authenticated actor ID is required");
   if (!reason.trim()) throw new Error("A review reason is required");
   const existing = await db
     .prepare("SELECT status FROM ppi_observation_state WHERE observation_id = ?")
@@ -165,33 +168,101 @@ export async function recordCorrection(
   actorId: string,
   reason: string,
 ): Promise<{ correctedObservationId: string }> {
+  if (!actorId.trim()) throw new Error("An authenticated actor ID is required");
   if (!reason.trim()) throw new Error("A correction reason is required");
+
   const original = await db
-    .prepare("SELECT observation_id FROM ppi_observations WHERE observation_id = ?")
+    .prepare(
+      `SELECT o.observation_id
+       FROM ppi_observations o
+       JOIN ppi_observation_state s ON s.observation_id = o.observation_id
+       WHERE o.observation_id = ? AND s.status != 'superseded'`,
+    )
     .bind(originalObservationId)
     .first();
-  if (!original) throw new Error("Original observation not found");
+  if (!original) throw new Error("Original observation not found or already superseded");
 
   const corrected = PriceObservationSchema.parse(correctedObservation);
   if (corrected.observationId === originalObservationId) {
     throw new Error("A correction must have a new observation ID");
   }
+  if (corrected.product.canonicalProductId.startsWith("unresolved:")) {
+    throw new Error("Corrected observation requires canonical product matching");
+  }
 
-  await submitObservation(db, corrected, actorId);
+  const product = await db
+    .prepare(
+      "SELECT canonical_product_id FROM ppi_products WHERE canonical_product_id = ? AND status = 'active'",
+    )
+    .bind(corrected.product.canonicalProductId)
+    .first();
+  if (!product) throw new Error("Corrected observation product is missing or not active");
+
   const timestamp = now();
+  const dedupKey = observationDedupKey(corrected);
   const results = await db.batch([
     db
       .prepare(
-        "UPDATE ppi_observation_state SET status = 'superseded', updated_at = ? WHERE observation_id = ? AND status != 'superseded'",
+        `UPDATE ppi_observation_state
+         SET status = 'superseded', updated_at = ?
+         WHERE observation_id = ? AND status != 'superseded'`,
       )
       .bind(timestamp, originalObservationId),
+    db
+      .prepare(
+        `INSERT INTO ppi_observations (
+          observation_id, canonical_product_id, variant_id, source_type, source_name,
+          source_url, source_record_id, captured_at, source_confirmed_at, price_amount,
+          currency, quantity, unit, price_basis, market_json, observation_json,
+          candidate_dedup_key, created_at
+        )
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        WHERE changes() = 1`,
+      )
+      .bind(
+        corrected.observationId,
+        corrected.product.canonicalProductId,
+        corrected.product.variantId ?? null,
+        corrected.source.sourceType,
+        corrected.source.sourceName,
+        corrected.source.sourceUrl ?? null,
+        corrected.source.sourceRecordId ?? null,
+        corrected.source.capturedAt,
+        corrected.source.sourceConfirmedAt ?? null,
+        corrected.price.amount,
+        corrected.price.currency,
+        corrected.price.quantity,
+        corrected.price.unit,
+        corrected.priceBasis,
+        JSON.stringify(corrected.market ?? null),
+        JSON.stringify(corrected),
+        dedupKey,
+        timestamp,
+      ),
+    db
+      .prepare(
+        `INSERT INTO ppi_observation_state (observation_id, status, updated_at)
+         SELECT ?, 'pending_review', ?
+         WHERE EXISTS (SELECT 1 FROM ppi_observations WHERE observation_id = ?)`,
+      )
+      .bind(corrected.observationId, timestamp, corrected.observationId),
+    db
+      .prepare(
+        `INSERT INTO ppi_observation_events (
+          event_id, observation_id, event_type, actor_id, event_json, created_at
+        )
+        SELECT ?, ?, 'submitted', ?, '{}', ?
+        WHERE EXISTS (SELECT 1 FROM ppi_observation_state WHERE observation_id = ?)`,
+      )
+      .bind(makeId(), corrected.observationId, actorId, timestamp, corrected.observationId),
     db
       .prepare(
         `INSERT INTO ppi_observation_events (
           event_id, observation_id, event_type, actor_id, reason,
           related_observation_id, event_json, created_at
         )
-        SELECT ?, ?, 'correction_recorded', ?, ?, ?, '{}', ? WHERE changes() = 1`,
+        SELECT ?, ?, 'correction_recorded', ?, ?, ?, '{}', ?
+        WHERE EXISTS (SELECT 1 FROM ppi_observation_state WHERE observation_id = ?)`,
       )
       .bind(
         makeId(),
@@ -200,10 +271,12 @@ export async function recordCorrection(
         reason,
         corrected.observationId,
         timestamp,
+        corrected.observationId,
       ),
   ]);
-  if (!results[0]?.meta?.changes) {
-    throw new Error("Original observation was already superseded");
+
+  if (!results[0]?.meta?.changes || !results[1]?.meta?.changes) {
+    throw new Error("Correction could not be committed; original state was unchanged");
   }
   return { correctedObservationId: corrected.observationId };
 }
@@ -248,6 +321,7 @@ export async function createCanonicalProduct(
   input: unknown,
   actorId: string,
 ): Promise<{ canonicalProductId: string; status: "draft" }> {
+  if (!actorId.trim()) throw new Error("An authenticated actor ID is required");
   const product = CanonicalProductInputSchema.parse(input);
   const timestamp = now();
   await db.batch([
@@ -282,6 +356,7 @@ export async function activateCanonicalProduct(
   actorId: string,
   reason: string,
 ): Promise<void> {
+  if (!actorId.trim()) throw new Error("An authenticated actor ID is required");
   if (!reason.trim()) throw new Error("A catalog activation reason is required");
   const timestamp = now();
   const results = await db.batch([
