@@ -6,7 +6,7 @@ import {
 } from "./ppi-access-token";
 
 export type PpiRuntimeEnv = {
-  PPI_DB?: unknown;
+  DB?: unknown;
   PPI_ACCESS_TEAM_DOMAIN?: string;
   PPI_ACCESS_AUD?: string;
   PPI_REVIEWER_EMAILS?: string;
@@ -21,7 +21,6 @@ export class PpiAuthError extends Error {
     this.name = "PpiAuthError";
   }
 }
-
 
 export async function requirePpiIdentity(
   request: Request,
@@ -84,7 +83,7 @@ export function requireSameOrigin(request: Request): void {
 }
 
 export function getPpiDatabase() {
-  const database = (env as unknown as PpiRuntimeEnv).PPI_DB;
+  const database = (env as unknown as PpiRuntimeEnv).DB;
   if (!database || typeof database !== "object") {
     throw new PpiAuthError("PPI database binding is not configured", 503);
   }
