@@ -5,6 +5,10 @@ on:
     branches: [main, master]
     paths:
       - "src/lib/ppi-observation.ts"
+      - "src/lib/ppi-ledger.server.ts"
+      - "src/lib/ppi-auth.server.ts"
+      - "src/routes/api/ppi/**"
+      - "src/types/**"
       - "src/lib/ebay.server.ts"
       - "src/lib/scan.functions.ts"
       - "src/lib/thrift.ts"
@@ -12,6 +16,9 @@ on:
       - "docs/ppi-observation-ledger.md"
       - "migrations/**"
       - "src/lib/ppi-ledger.server.ts"
+      - "src/lib/ppi-auth.server.ts"
+      - "src/routes/api/ppi/**"
+      - "src/types/**"
       - "data/ppi/**"
       - "scripts/**"
       - "package.json"
