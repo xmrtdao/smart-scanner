@@ -24,6 +24,7 @@ on:
       - "scripts/**"
       - "package.json"
       - "vite.config.ts"
+      - "nitro.config.ts"
       - ".github/workflows/ppi-observation.yml"
   pull_request:
     branches: [main, master]
@@ -33,6 +34,7 @@ on:
       - "src/lib/scan.functions.ts"
       - "src/lib/thrift.ts"
       - "docs/ppi-observation-pipeline.md"
+      - "nitro.config.ts"
       - ".github/workflows/ppi-observation.yml"
   workflow_dispatch:
 
