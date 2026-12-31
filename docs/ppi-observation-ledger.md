@@ -84,8 +84,10 @@ must complete these platform steps:
    - `PPI_ACCESS_AUD`: Access application's audience tag.
    - `PPI_REVIEWER_EMAILS`: comma-separated allowlist of reviewer email
      addresses, normalized to lowercase.
-5. Put the Worker hostname behind a Cloudflare Access application. Allow only
-   intended users to reach the app. Keep the application audience consistent
+5. Protect the `/api/ppi/*` path with a Cloudflare Access self-hosted
+   application. Do not put the entire Smart Scanner hostname behind Access
+   unless the intent is to make the whole scanner private. Allow only intended
+   users to reach the PPI API and keep the application's audience consistent
    with `PPI_ACCESS_AUD`.
 6. Deploy and smoke-test: unauthenticated API calls must return 401; a valid
    non-reviewer can submit but cannot read the review queue or approve; a
