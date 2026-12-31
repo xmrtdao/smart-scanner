@@ -10,33 +10,100 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPpiExportRouteImport } from './routes/api/ppi/export'
+import { Route as ApiPpiObservationsRouteImport } from './routes/api/ppi/observations'
+import { Route as ApiPpiProductsRouteImport } from './routes/api/ppi/products'
+import { Route as ApiPpiObservationsIdRouteImport } from './routes/api/ppi/observations/$id'
+import { Route as ApiPpiProductsIdRouteImport } from './routes/api/ppi/products/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPpiExportRoute = ApiPpiExportRouteImport.update({
+  id: '/api/ppi/export',
+  path: '/api/ppi/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPpiObservationsRoute = ApiPpiObservationsRouteImport.update({
+  id: '/api/ppi/observations',
+  path: '/api/ppi/observations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPpiProductsRoute = ApiPpiProductsRouteImport.update({
+  id: '/api/ppi/products',
+  path: '/api/ppi/products',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPpiObservationsIdRoute = ApiPpiObservationsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPpiObservationsRoute,
+} as any)
+const ApiPpiProductsIdRoute = ApiPpiProductsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPpiProductsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/ppi/export': typeof ApiPpiExportRoute
+  '/api/ppi/observations': typeof ApiPpiObservationsRouteWithChildren
+  '/api/ppi/products': typeof ApiPpiProductsRouteWithChildren
+  '/api/ppi/observations/$id': typeof ApiPpiObservationsIdRoute
+  '/api/ppi/products/$id': typeof ApiPpiProductsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/ppi/export': typeof ApiPpiExportRoute
+  '/api/ppi/observations': typeof ApiPpiObservationsRouteWithChildren
+  '/api/ppi/products': typeof ApiPpiProductsRouteWithChildren
+  '/api/ppi/observations/$id': typeof ApiPpiObservationsIdRoute
+  '/api/ppi/products/$id': typeof ApiPpiProductsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/ppi/export': typeof ApiPpiExportRoute
+  '/api/ppi/observations': typeof ApiPpiObservationsRouteWithChildren
+  '/api/ppi/products': typeof ApiPpiProductsRouteWithChildren
+  '/api/ppi/observations/$id': typeof ApiPpiObservationsIdRoute
+  '/api/ppi/products/$id': typeof ApiPpiProductsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/ppi/export'
+    | '/api/ppi/observations'
+    | '/api/ppi/products'
+    | '/api/ppi/observations/$id'
+    | '/api/ppi/products/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/ppi/export'
+    | '/api/ppi/observations'
+    | '/api/ppi/products'
+    | '/api/ppi/observations/$id'
+    | '/api/ppi/products/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/ppi/export'
+    | '/api/ppi/observations'
+    | '/api/ppi/products'
+    | '/api/ppi/observations/$id'
+    | '/api/ppi/products/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPpiExportRoute: typeof ApiPpiExportRoute
+  ApiPpiObservationsRoute: typeof ApiPpiObservationsRouteWithChildren
+  ApiPpiProductsRoute: typeof ApiPpiProductsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +115,72 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ppi/export': {
+      id: '/api/ppi/export'
+      path: '/api/ppi/export'
+      fullPath: '/api/ppi/export'
+      preLoaderRoute: typeof ApiPpiExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ppi/observations': {
+      id: '/api/ppi/observations'
+      path: '/api/ppi/observations'
+      fullPath: '/api/ppi/observations'
+      preLoaderRoute: typeof ApiPpiObservationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ppi/products': {
+      id: '/api/ppi/products'
+      path: '/api/ppi/products'
+      fullPath: '/api/ppi/products'
+      preLoaderRoute: typeof ApiPpiProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ppi/observations/$id': {
+      id: '/api/ppi/observations/$id'
+      path: '/$id'
+      fullPath: '/api/ppi/observations/$id'
+      preLoaderRoute: typeof ApiPpiObservationsIdRouteImport
+      parentRoute: typeof ApiPpiObservationsRoute
+    }
+    '/api/ppi/products/$id': {
+      id: '/api/ppi/products/$id'
+      path: '/$id'
+      fullPath: '/api/ppi/products/$id'
+      preLoaderRoute: typeof ApiPpiProductsIdRouteImport
+      parentRoute: typeof ApiPpiProductsRoute
+    }
   }
 }
 
+interface ApiPpiObservationsRouteChildren {
+  ApiPpiObservationsIdRoute: typeof ApiPpiObservationsIdRoute
+}
+
+const ApiPpiObservationsRouteChildren: ApiPpiObservationsRouteChildren = {
+  ApiPpiObservationsIdRoute: ApiPpiObservationsIdRoute,
+}
+
+const ApiPpiObservationsRouteWithChildren =
+  ApiPpiObservationsRoute._addFileChildren(ApiPpiObservationsRouteChildren)
+
+interface ApiPpiProductsRouteChildren {
+  ApiPpiProductsIdRoute: typeof ApiPpiProductsIdRoute
+}
+
+const ApiPpiProductsRouteChildren: ApiPpiProductsRouteChildren = {
+  ApiPpiProductsIdRoute: ApiPpiProductsIdRoute,
+}
+
+const ApiPpiProductsRouteWithChildren = ApiPpiProductsRoute._addFileChildren(
+  ApiPpiProductsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPpiExportRoute: ApiPpiExportRoute,
+  ApiPpiObservationsRoute: ApiPpiObservationsRouteWithChildren,
+  ApiPpiProductsRoute: ApiPpiProductsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
