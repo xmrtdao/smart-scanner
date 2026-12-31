@@ -23,6 +23,7 @@ on:
       - "data/ppi/**"
       - "scripts/**"
       - "package.json"
+      - "vite.config.ts"
       - ".github/workflows/ppi-observation.yml"
   pull_request:
     branches: [main, master]
