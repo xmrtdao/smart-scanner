@@ -55,3 +55,4 @@ jobs:
       - run: python scripts/test-ppi-migration.py
       - run: npm run test:ppi
       - run: npm run build
+      - run: npx tsc --noEmit
