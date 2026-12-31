@@ -4,6 +4,8 @@ export type Comp = {
   price: number;
   condition: string;
   note: string;
+  sourceUrl?: string;
+  sourceRecordId?: string;
 };
 
 export type PriceResearch = {
