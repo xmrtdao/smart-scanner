@@ -246,24 +246,32 @@ export type CanonicalProductInput = (typeof CanonicalProductInputSchema)["_outpu
 export async function createCanonicalProduct(
   db: PpiD1Database,
   input: unknown,
+  actorId: string,
 ): Promise<{ canonicalProductId: string; status: "draft" }> {
   const product = CanonicalProductInputSchema.parse(input);
   const timestamp = now();
-  await db.prepare(
-    `INSERT INTO ppi_products (
-      canonical_product_id, category, display_name, variant_key, base_unit,
-      attributes_json, status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
-  ).bind(
-    product.canonicalProductId,
-    product.category,
-    product.displayName,
-    product.variantKey ?? null,
-    product.baseUnit,
-    JSON.stringify(product.attributes),
-    timestamp,
-    timestamp,
-  ).run();
+  await db.batch([
+    db.prepare(
+      `INSERT INTO ppi_products (
+        canonical_product_id, category, display_name, variant_key, base_unit,
+        attributes_json, status, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+    ).bind(
+      product.canonicalProductId,
+      product.category,
+      product.displayName,
+      product.variantKey ?? null,
+      product.baseUnit,
+      JSON.stringify(product.attributes),
+      timestamp,
+      timestamp,
+    ),
+    db.prepare(
+      `INSERT INTO ppi_product_events (
+        event_id, canonical_product_id, event_type, actor_id, created_at
+      ) VALUES (?, ?, 'created', ?, ?)`,
+    ).bind(makeId(), product.canonicalProductId, actorId, timestamp),
+  ]);
   return { canonicalProductId: product.canonicalProductId, status: "draft" };
 }
 
@@ -271,11 +279,23 @@ export async function createCanonicalProduct(
 export async function activateCanonicalProduct(
   db: PpiD1Database,
   canonicalProductId: string,
+  actorId: string,
+  reason: string,
 ): Promise<void> {
-  const result = await db.prepare(
-    "UPDATE ppi_products SET status = 'active', updated_at = ? WHERE canonical_product_id = ? AND status = 'draft'",
-  ).bind(now(), canonicalProductId).run();
-  if (!result.meta?.changes) {
+  if (!reason.trim()) throw new Error("A catalog activation reason is required");
+  const timestamp = now();
+  const results = await db.batch([
+    db.prepare(
+      "UPDATE ppi_products SET status = 'active', updated_at = ? WHERE canonical_product_id = ? AND status = 'draft'",
+    ).bind(timestamp, canonicalProductId),
+    db.prepare(
+      `INSERT INTO ppi_product_events (
+        event_id, canonical_product_id, event_type, actor_id, reason, created_at
+      )
+      SELECT ?, ?, 'activated', ?, ?, ? WHERE changes() = 1`,
+    ).bind(makeId(), canonicalProductId, actorId, reason, timestamp),
+  ]);
+  if (!results[0]?.meta?.changes) {
     throw new Error("Canonical product not found or not in draft state");
   }
 }
