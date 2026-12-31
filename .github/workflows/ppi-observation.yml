@@ -9,6 +9,9 @@ on:
       - "src/lib/scan.functions.ts"
       - "src/lib/thrift.ts"
       - "docs/ppi-observation-pipeline.md"
+      - "docs/ppi-observation-ledger.md"
+      - "migrations/**"
+      - "src/lib/ppi-ledger.server.ts"
       - "data/ppi/**"
       - "scripts/**"
       - "package.json"
@@ -37,6 +40,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prettier --write src/lib/ppi-observation.ts src/lib/ppi-ledger.server.ts src/lib/scan.functions.ts src/lib/ebay.server.ts scripts/test-ppi-fixture.mjs\n      - run: npm run lint
+      - run: npx prettier --write src/lib/ppi-observation.ts src/lib/ppi-ledger.server.ts src/lib/scan.functions.ts src/lib/ebay.server.ts scripts/test-ppi-fixture.mjs
+      - run: npm run lint
       - run: npm run test:ppi
       - run: npm run build
