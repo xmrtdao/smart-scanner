@@ -128,7 +128,7 @@ export async function verifyCloudflareAccessJwt(
     const valid = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
       key,
-      decodeBase64Url(parts[2] ?? ""),
+      new Uint8Array(decodeBase64Url(parts[2] ?? "")),
       new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
     );
     if (!valid) throw new AccessTokenError("Invalid Access token signature");

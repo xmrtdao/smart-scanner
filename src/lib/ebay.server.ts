@@ -44,7 +44,7 @@ function parseListings(markdown: string): Comp[] {
         price,
         condition: condition || "Unspecified",
         note: "Current asking price on eBay",
-        sourceUrl: link[2],
+        ...(link[2] ? { sourceUrl: link[2] } : {}),
         sourceRecordId: id,
       });
     }
