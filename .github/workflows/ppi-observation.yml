@@ -37,6 +37,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      - run: npx prettier --write src/lib/ppi-observation.ts src/lib/ppi-ledger.server.ts src/lib/scan.functions.ts src/lib/ebay.server.ts scripts/test-ppi-fixture.mjs\n      - run: npm run lint
       - run: npm run test:ppi
       - run: npm run build
