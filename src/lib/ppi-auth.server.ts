@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { AccessTokenError, verifyCloudflareAccessJwt } from "./ppi-access-token";
 
 export type PpiRuntimeEnv = {
   PPI_DB?: unknown;
@@ -17,115 +18,6 @@ export class PpiAuthError extends Error {
   }
 }
 
-type AccessClaims = {
-  iss?: string;
-  aud?: string | string[];
-  exp?: number;
-  nbf?: number;
-  email?: string;
-};
-
-type AccessJwk = JsonWebKey & { kid?: string; alg?: string; use?: string };
-let jwksCache: { expiresAt: number; keys: AccessJwk[] } | undefined;
-
-function decodeBase64Url(value: string): Uint8Array {
-  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-  const binary = atob(padded);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
-function decodeJsonPart<T>(value: string): T {
-  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value))) as T;
-}
-
-async function getAccessKeys(teamDomain: string, forceRefresh = false): Promise<AccessJwk[]> {
-  if (!forceRefresh && jwksCache && jwksCache.expiresAt > Date.now()) return jwksCache.keys;
-
-  let response: Response;
-  try {
-    response = await fetch(new URL("/cdn-cgi/access/certs", teamDomain), {
-      headers: { Accept: "application/json" },
-    });
-  } catch {
-    throw new PpiAuthError("Unable to retrieve Access signing keys", 503);
-  }
-  if (!response.ok) throw new PpiAuthError("Unable to retrieve Access signing keys", 503);
-  const payload = (await response.json()) as { keys?: AccessJwk[] };
-  if (!Array.isArray(payload.keys) || payload.keys.length === 0) {
-    throw new PpiAuthError("Access signing keys are unavailable", 503);
-  }
-  jwksCache = { keys: payload.keys, expiresAt: Date.now() + 5 * 60 * 1000 };
-  return payload.keys;
-}
-
-async function verifyAccessToken(
-  token: string,
-  teamDomain: string,
-  audience: string,
-): Promise<AccessClaims> {
-  if (token.length > 16_384) throw new PpiAuthError("Access token is too large", 401);
-  const parts = token.split(".");
-  if (parts.length !== 3) throw new PpiAuthError("Invalid Access token", 401);
-
-  let header: { alg?: string; kid?: string };
-  let claims: AccessClaims;
-  try {
-    header = decodeJsonPart(parts[0] ?? "");
-    claims = decodeJsonPart(parts[1] ?? "");
-  } catch {
-    throw new PpiAuthError("Invalid Access token encoding", 401);
-  }
-
-  if (header.alg !== "RS256" || !header.kid) {
-    throw new PpiAuthError("Unsupported Access token signing algorithm", 401);
-  }
-  if (claims.iss !== teamDomain) throw new PpiAuthError("Invalid Access token issuer", 401);
-  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (!audiences.includes(audience)) throw new PpiAuthError("Invalid Access token audience", 401);
-  const currentTime = Math.floor(Date.now() / 1000);
-  if (typeof claims.exp !== "number" || claims.exp <= currentTime) {
-    throw new PpiAuthError("Access token has expired", 401);
-  }
-  if (typeof claims.nbf === "number" && claims.nbf > currentTime + 60) {
-    throw new PpiAuthError("Access token is not yet valid", 401);
-  }
-
-  const findSigningKey = (keys: AccessJwk[]) =>
-    keys.find(
-      (key) =>
-        key.kid === header.kid &&
-        key.kty === "RSA" &&
-        (!key.alg || key.alg === "RS256") &&
-        (!key.use || key.use === "sig"),
-    );
-  let keyData = findSigningKey(await getAccessKeys(teamDomain));
-  if (!keyData) {
-    keyData = findSigningKey(await getAccessKeys(teamDomain, true));
-  }
-  if (!keyData) throw new PpiAuthError("Unknown Access signing key", 401);
-
-  let valid = false;
-  try {
-    const key = await crypto.subtle.importKey(
-      "jwk",
-      keyData,
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["verify"],
-    );
-    valid = await crypto.subtle.verify(
-      "RSASSA-PKCS1-v1_5",
-      key,
-      decodeBase64Url(parts[2] ?? ""),
-      new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
-    );
-  } catch {
-    throw new PpiAuthError("Unable to verify Access token", 401);
-  }
-  if (!valid) throw new PpiAuthError("Invalid Access token signature", 401);
-  return claims;
-}
 
 export async function requirePpiIdentity(
   request: Request,
@@ -154,7 +46,15 @@ export async function requirePpiIdentity(
 
   const token = request.headers.get("cf-access-jwt-assertion");
   if (!token) throw new PpiAuthError("Cloudflare Access authentication is required", 401);
-  const claims = await verifyAccessToken(token, teamDomain, audience);
+  let claims;
+  try {
+    claims = await verifyCloudflareAccessJwt(token, { teamDomain, audience });
+  } catch (error) {
+    if (error instanceof AccessTokenError) {
+      throw new PpiAuthError(error.message, error.status);
+    }
+    throw new PpiAuthError("Unable to verify Access identity", 401);
+  }
   const email = claims.email?.trim().toLowerCase();
   if (!email || !email.includes("@")) throw new PpiAuthError("Access identity has no valid email", 403);
 
