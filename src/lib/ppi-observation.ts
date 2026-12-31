@@ -33,11 +33,12 @@ export const PriceObservationSchema = z.object({
     locality: z.string().max(120).optional(),
   }).optional(),
   source: z.object({
-    sourceType: z.enum(["merchant_listing", "marketplace_listing", "receipt", "survey", "merchant_api", "manual"]),
+    sourceType: z.enum(["merchant_listing", "marketplace_listing", "price_aggregator", "receipt", "survey", "merchant_api", "manual"]),
     sourceName: z.string().min(1).max(120),
     sourceUrl: z.string().url().optional(),
     sourceRecordId: z.string().max(200).optional(),
     capturedAt: z.string().datetime({ offset: true }),
+    sourceConfirmedAt: z.string().date().optional(),
     evidenceSha256: z.string().regex(/^[a-fA-F0-9]{64}$/).optional(),
     collectorId: z.string().min(1).max(160),
     collectionMethod: z.enum(["api", "automated_capture", "camera_ocr", "manual_entry", "receipt_upload"]),
