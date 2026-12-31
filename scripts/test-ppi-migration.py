@@ -33,6 +33,18 @@ class PpiLedgerMigrationTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
+
+    def test_product_events_are_append_only(self):
+        self.db.execute(
+            """INSERT INTO ppi_product_events
+            (event_id, canonical_product_id, event_type, actor_id, created_at)
+            VALUES ('product-event-1', 'cr-rice-white', 'activated', 'reviewer-1', '2026-12-31')"""
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "DELETE FROM ppi_product_events WHERE event_id = 'product-event-1'"
+            )
+
     def test_observation_is_immutable(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE ppi_observations SET price_amount = '1' WHERE observation_id = 'obs-1'")
