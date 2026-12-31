@@ -1,9 +1,7 @@
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/responses";
 const MODEL = "openai/gpt-6-astra";
 
-type ContentBlock =
-  | { type: "input_text"; text: string }
-  | { type: "input_image"; image_url: string };
+type ContentBlock = { type: "input_text"; text: string } | { type: "input_image"; image_url: string };
 
 export async function askAstraJson<T>(args: {
   instructions: string;
@@ -39,8 +37,12 @@ export async function askAstraJson<T>(args: {
 
   if (!res.ok) {
     const body = await res.text();
-    if (res.status === 429) throw new Error("Too many requests right now — wait a moment and try again.");
-    if (res.status === 402) throw new Error("AI credits are used up. Add credits to keep scanning.");
+    if (res.status === 429) {
+      throw new Error("Too many requests right now — wait a moment and try again.");
+    }
+    if (res.status === 402) {
+      throw new Error("AI credits are used up. Add credits to keep scanning.");
+    }
     throw new Error(`AI request failed (${res.status}): ${body.slice(0, 300)}`);
   }
 
