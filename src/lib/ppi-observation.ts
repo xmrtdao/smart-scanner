@@ -40,7 +40,7 @@ export const PriceObservationSchema = z.object({
     capturedAt: z.string().datetime({ offset: true }),
     evidenceSha256: z.string().regex(/^[a-fA-F0-9]{64}$/).optional(),
     collectorId: z.string().min(1).max(160),
-    collectionMethod: z.enum(["api", "permitted_scrape", "camera_ocr", "manual_entry", "receipt_upload"]),
+    collectionMethod: z.enum(["api", "automated_capture", "camera_ocr", "manual_entry", "receipt_upload"]),
   }),
   quality: z.object({
     verification: z.enum(["unverified", "source_checked", "receipt_checked", "transaction_verified"]),
