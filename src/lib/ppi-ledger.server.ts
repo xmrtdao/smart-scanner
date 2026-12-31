@@ -1,0 +1,222 @@
+import {
+  PriceObservationSchema,
+  observationDedupKey,
+  type PriceObservation,
+} from "./ppi-observation";
+
+export interface D1Result<T = unknown> {
+  results?: T[];
+  success: boolean;
+  meta?: { changes?: number };
+}
+
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+  run<T = unknown>(): Promise<D1Result<T>>;
+}
+
+export interface PpiD1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;
+}
+
+export type ObservationState = "pending_review" | "approved" | "rejected" | "superseded";
+
+export type LedgerEvent = {
+  eventId: string;
+  observationId: string;
+  eventType: "submitted" | "approved" | "rejected" | "superseded" | "correction_recorded";
+  actorId: string;
+  reason?: string;
+  relatedObservationId?: string;
+  createdAt: string;
+};
+
+function now(): string {
+  return new Date().toISOString();
+}
+
+function makeId(): string {
+  return crypto.randomUUID();
+}
+
+/**
+ * Inserts an immutable observation plus its mutable review-state projection
+ * and append-only submission event. A canonical product must already exist.
+ */
+export async function submitObservation(
+  db: PpiD1Database,
+  input: unknown,
+  actorId: string,
+): Promise<{ observationId: string; state: ObservationState; candidateDedupKey: string }> {
+  const observation = PriceObservationSchema.parse(input);
+  if (observation.product.canonicalProductId.startsWith("unresolved:")) {
+    throw new Error("Observation requires canonical product matching before ledger submission");
+  }
+
+  const product = await db
+    .prepare(
+      "SELECT canonical_product_id FROM ppi_products WHERE canonical_product_id = ? AND status = 'active'",
+    )
+    .bind(observation.product.canonicalProductId)
+    .first();
+  if (!product) throw new Error("Canonical product is missing or not active");
+
+  const createdAt = now();
+  const dedupKey = observationDedupKey(observation);
+  const statements = [
+    db
+      .prepare(
+        `INSERT INTO ppi_observations (
+          observation_id, canonical_product_id, variant_id, source_type, source_name,
+          source_url, source_record_id, captured_at, source_confirmed_at, price_amount,
+          currency, quantity, unit, price_basis, market_json, observation_json,
+          candidate_dedup_key, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        observation.observationId,
+        observation.product.canonicalProductId,
+        observation.product.variantId ?? null,
+        observation.source.sourceType,
+        observation.source.sourceName,
+        observation.source.sourceUrl ?? null,
+        observation.source.sourceRecordId ?? null,
+        observation.source.capturedAt,
+        observation.source.sourceConfirmedAt ?? null,
+        observation.price.amount,
+        observation.price.currency,
+        observation.price.quantity,
+        observation.price.unit,
+        observation.priceBasis,
+        JSON.stringify(observation.market ?? null),
+        JSON.stringify(observation),
+        dedupKey,
+        createdAt,
+      ),
+    db
+      .prepare(
+        "INSERT INTO ppi_observation_state (observation_id, status, updated_at) VALUES (?, 'pending_review', ?)",
+      )
+      .bind(observation.observationId, createdAt),
+    db
+      .prepare(
+        `INSERT INTO ppi_observation_events (
+          event_id, observation_id, event_type, actor_id, event_json, created_at
+        ) VALUES (?, ?, 'submitted', ?, '{}', ?)`,
+      )
+      .bind(makeId(), observation.observationId, actorId, createdAt),
+  ];
+
+  await db.batch(statements);
+  return {
+    observationId: observation.observationId,
+    state: "pending_review",
+    candidateDedupKey: dedupKey,
+  };
+}
+
+export async function reviewObservation(
+  db: PpiD1Database,
+  observationId: string,
+  decision: "approved" | "rejected",
+  actorId: string,
+  reason: string,
+): Promise<void> {
+  if (!reason.trim()) throw new Error("A review reason is required");
+  const existing = await db
+    .prepare("SELECT status FROM ppi_observation_state WHERE observation_id = ?")
+    .bind(observationId)
+    .first<{ status: ObservationState }>();
+  if (!existing) throw new Error("Observation not found");
+  if (existing.status !== "pending_review") {
+    throw new Error("Only pending observations can be reviewed");
+  }
+
+  const timestamp = now();
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE ppi_observation_state
+         SET status = ?, reviewed_by = ?, review_note = ?, updated_at = ?
+         WHERE observation_id = ? AND status = 'pending_review'`,
+      )
+      .bind(decision, actorId, reason, timestamp, observationId),
+    db
+      .prepare(
+        `INSERT INTO ppi_observation_events (
+          event_id, observation_id, event_type, actor_id, reason, event_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, '{}', ?)`,
+      )
+      .bind(makeId(), observationId, decision, actorId, reason, timestamp),
+  ]);
+}
+
+export async function recordCorrection(
+  db: PpiD1Database,
+  originalObservationId: string,
+  correctedObservation: unknown,
+  actorId: string,
+  reason: string,
+): Promise<{ correctedObservationId: string }> {
+  if (!reason.trim()) throw new Error("A correction reason is required");
+  const original = await db
+    .prepare("SELECT observation_id FROM ppi_observations WHERE observation_id = ?")
+    .bind(originalObservationId)
+    .first();
+  if (!original) throw new Error("Original observation not found");
+
+  const corrected = PriceObservationSchema.parse(correctedObservation);
+  if (corrected.observationId === originalObservationId) {
+    throw new Error("A correction must have a new observation ID");
+  }
+
+  await submitObservation(db, corrected, actorId);
+  const timestamp = now();
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE ppi_observation_state SET status = 'superseded', updated_at = ? WHERE observation_id = ?",
+      )
+      .bind(timestamp, originalObservationId),
+    db
+      .prepare(
+        `INSERT INTO ppi_observation_events (
+          event_id, observation_id, event_type, actor_id, reason,
+          related_observation_id, event_json, created_at
+        ) VALUES (?, ?, 'correction_recorded', ?, ?, ?, '{}', ?)`,
+      )
+      .bind(
+        makeId(),
+        originalObservationId,
+        actorId,
+        reason,
+        corrected.observationId,
+        timestamp,
+      ),
+  ]);
+  return { correctedObservationId: corrected.observationId };
+}
+
+export async function exportApprovedObservations(
+  db: PpiD1Database,
+  canonicalProductIds: string[],
+): Promise<PriceObservation[]> {
+  if (!canonicalProductIds.length) return [];
+  const placeholders = canonicalProductIds.map(() => "?").join(", ");
+  const result = await db
+    .prepare(
+      `SELECT o.observation_json
+       FROM ppi_observations o
+       JOIN ppi_observation_state s ON s.observation_id = o.observation_id
+       WHERE s.status = 'approved'
+         AND o.price_basis IN ('completed_transaction', 'receipt_price')
+         AND o.canonical_product_id IN (${placeholders})
+       ORDER BY o.captured_at ASC, o.observation_id ASC`,
+    )
+    .bind(...canonicalProductIds)
+    .all<{ observation_json: string }>();
+  return (result.results ?? []).map((row) => PriceObservationSchema.parse(JSON.parse(row.observation_json)));
+}
