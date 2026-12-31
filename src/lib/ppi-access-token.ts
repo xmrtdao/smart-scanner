@@ -17,11 +17,11 @@ type VerificationOptions = {
 const jwksCache = new Map<string, { expiresAt: number; keys: AccessJwk[] }>();
 
 export class AccessTokenError extends Error {
-  constructor(
-    message: string,
-    readonly status: 401 | 503 = 401,
-  ) {
+  readonly status: 401 | 503;
+
+  constructor(message: string, status: 401 | 503 = 401) {
     super(message);
+    this.status = status;
     this.name = "AccessTokenError";
   }
 }
