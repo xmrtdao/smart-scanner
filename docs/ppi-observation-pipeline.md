@@ -49,3 +49,14 @@ An observation should not enter the published basket until it has:
 ## Privacy and security
 
 Do not put raw receipts, customer identifiers, exact household addresses, or private camera imagery on-chain. Keep raw evidence access-controlled off-chain. Publish only the minimum market and provenance metadata needed for independent audit.
+
+
+## Costa Rica benchmark snapshot
+
+A secondary-source pilot fixture is stored at `data/ppi/costa-rica-household-essentials-2026-12-31.json`.
+
+It contains four comparable categories (white rice, 2% milk, black beans and sugar), with three supermarket observations per category where available. Prices are the aggregator's normalized CRC price per kg or litre. Each row retains the product-page source URL and the aggregator's stated confirmation date.
+
+These are catalog/asking-price observations collected from a secondary price-comparison service, not direct retailer API records, receipts or completed transactions. The geography is intentionally left unspecified because the linked pages do not establish a precise local market for each seller. Egg observations were excluded from this first fixture because the aggregator notes that its 30-egg normalization can rely on an assumed typical egg weight.
+
+Do not use this small convenience sample as a representative national CPI, household budget, or insurance index. It is a pipeline integration fixture and needs direct-source verification and a defined market before index eligibility.
