@@ -10,7 +10,7 @@ export type PpiRuntimeEnv = {
 export class PpiAuthError extends Error {
   constructor(
     message: string,
-    readonly status: 401 | 403 | 503,
+    readonly status: 401 | 403 | 413 | 503,
   ) {
     super(message);
     this.name = "PpiAuthError";
@@ -185,4 +185,16 @@ export function ppiErrorResponse(error: unknown): Response {
   const message = error instanceof Error ? error.message : "Unexpected PPI service error";
   const status = /not found/i.test(message) ? 404 : /already|only pending|must be|requires/i.test(message) ? 409 : 400;
   return Response.json({ error: message }, { status });
+}
+
+export async function readPpiJson(request: Request, maxBytes = 64 * 1024): Promise<unknown> {
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (declaredLength > maxBytes) {
+    throw new PpiAuthError("Request body exceeds the PPI API size limit", 413);
+  }
+  const body = await request.text();
+  if (new TextEncoder().encode(body).byteLength > maxBytes) {
+    throw new PpiAuthError("Request body exceeds the PPI API size limit", 413);
+  }
+  return JSON.parse(body) as unknown;
 }
