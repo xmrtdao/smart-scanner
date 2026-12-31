@@ -4,6 +4,7 @@ import {
   getPpiDatabase,
   ppiErrorResponse,
   requirePpiIdentity,
+  readPpiJson,
   requireSameOrigin,
 } from "@/lib/ppi-auth.server";
 import { recordCorrection, reviewObservation } from "@/lib/ppi-ledger.server";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/api/ppi/observations/$id")({
         try {
           requireSameOrigin(request);
           const identity = await requirePpiIdentity(request, { reviewer: true });
-          const body = ActionSchema.parse(await request.json());
+          const body = ActionSchema.parse(await readPpiJson(request));
           const db = getPpiDatabase();
           if (body.action === "review") {
             await reviewObservation(db, params.id, body.decision, identity.email, body.reason);
