@@ -179,7 +179,7 @@ export async function recordCorrection(
 
   await submitObservation(db, corrected, actorId);
   const timestamp = now();
-  await db.batch([
+  const results = await db.batch([
     db
       .prepare(
         "UPDATE ppi_observation_state SET status = 'superseded', updated_at = ? WHERE observation_id = ? AND status != 'superseded'",
@@ -202,6 +202,9 @@ export async function recordCorrection(
         timestamp,
       ),
   ]);
+  if (!results[0]?.meta?.changes) {
+    throw new Error("Original observation was already superseded");
+  }
   return { correctedObservationId: corrected.observationId };
 }
 
