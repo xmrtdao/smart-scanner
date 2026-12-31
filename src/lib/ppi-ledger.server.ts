@@ -281,6 +281,30 @@ export async function recordCorrection(
   return { correctedObservationId: corrected.observationId };
 }
 
+
+export async function listPendingObservations(
+  db: PpiD1Database,
+  limit = 50,
+): Promise<Array<{ observation: PriceObservation; candidateDedupKey: string; createdAt: string }>> {
+  const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+  const result = await db
+    .prepare(
+      `SELECT o.observation_json, o.candidate_dedup_key, o.created_at
+       FROM ppi_observations o
+       JOIN ppi_observation_state s ON s.observation_id = o.observation_id
+       WHERE s.status = 'pending_review'
+       ORDER BY o.created_at ASC, o.observation_id ASC
+       LIMIT ?`,
+    )
+    .bind(safeLimit)
+    .all<{ observation_json: string; candidate_dedup_key: string; created_at: string }>();
+  return (result.results ?? []).map((row) => ({
+    observation: PriceObservationSchema.parse(JSON.parse(row.observation_json)),
+    candidateDedupKey: row.candidate_dedup_key,
+    createdAt: row.created_at,
+  }));
+}
+
 export async function exportApprovedObservations(
   db: PpiD1Database,
   canonicalProductIds: string[],
