@@ -1,5 +1,9 @@
 import { env } from "cloudflare:workers";
-import { AccessTokenError, verifyCloudflareAccessJwt } from "./ppi-access-token";
+import {
+  AccessTokenError,
+  verifyCloudflareAccessJwt,
+  type CloudflareAccessClaims,
+} from "./ppi-access-token";
 
 export type PpiRuntimeEnv = {
   PPI_DB?: unknown;
@@ -46,7 +50,7 @@ export async function requirePpiIdentity(
 
   const token = request.headers.get("cf-access-jwt-assertion");
   if (!token) throw new PpiAuthError("Cloudflare Access authentication is required", 401);
-  let claims;
+  let claims: CloudflareAccessClaims;
   try {
     claims = await verifyCloudflareAccessJwt(token, { teamDomain, audience });
   } catch (error) {
