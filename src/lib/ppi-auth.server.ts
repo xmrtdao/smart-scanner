@@ -64,6 +64,7 @@ async function verifyAccessToken(
   teamDomain: string,
   audience: string,
 ): Promise<AccessClaims> {
+  if (token.length > 16_384) throw new PpiAuthError("Access token is too large", 401);
   const parts = token.split(".");
   if (parts.length !== 3) throw new PpiAuthError("Invalid Access token", 401);
 
@@ -90,7 +91,6 @@ async function verifyAccessToken(
     throw new PpiAuthError("Access token is not yet valid", 401);
   }
 
-  if (token.length > 16_384) throw new PpiAuthError("Access token is too large", 401);
   const findSigningKey = (keys: AccessJwk[]) =>
     keys.find(
       (key) =>
