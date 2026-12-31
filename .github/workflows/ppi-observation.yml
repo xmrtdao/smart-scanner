@@ -9,6 +9,9 @@ on:
       - "src/lib/scan.functions.ts"
       - "src/lib/thrift.ts"
       - "docs/ppi-observation-pipeline.md"
+      - "data/ppi/**"
+      - "scripts/**"
+      - "package.json"
       - ".github/workflows/ppi-observation.yml"
   pull_request:
     branches: [main, master]
