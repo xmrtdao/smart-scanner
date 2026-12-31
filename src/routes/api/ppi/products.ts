@@ -6,6 +6,7 @@ import {
   getPpiDatabase,
   ppiErrorResponse,
   requirePpiIdentity,
+  readPpiJson,
   requireSameOrigin,
 } from "@/lib/ppi-auth.server";
 
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/api/ppi/products")({
           const identity = await requirePpiIdentity(request, { reviewer: true });
           const result = await createCanonicalProduct(
             getPpiDatabase(),
-            await request.json(),
+            await readPpiJson(request),
             identity.email,
           );
           return Response.json(result, { status: 201 });
