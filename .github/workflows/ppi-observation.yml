@@ -1,0 +1,38 @@
+name: PPI observation contract checks
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "src/lib/ppi-observation.ts"
+      - "src/lib/ebay.server.ts"
+      - "src/lib/scan.functions.ts"
+      - "src/lib/thrift.ts"
+      - "docs/ppi-observation-pipeline.md"
+      - ".github/workflows/ppi-observation.yml"
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "src/lib/ppi-observation.ts"
+      - "src/lib/ebay.server.ts"
+      - "src/lib/scan.functions.ts"
+      - "src/lib/thrift.ts"
+      - "docs/ppi-observation-pipeline.md"
+      - ".github/workflows/ppi-observation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
