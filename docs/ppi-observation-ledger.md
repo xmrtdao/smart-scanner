@@ -2,7 +2,7 @@
 
 ## Storage contract
 
-The Cloudflare D1 migration in `migrations/0001_ppi_observation_ledger.sql` creates:
+The Cloudflare D1 migrations create the ledger and seed a draft-only Costa Rica pilot catalog:
 
 - A canonical product catalog with stable product/variant and base-unit identity.
 - Immutable raw observation records.
@@ -78,18 +78,18 @@ must complete these platform steps:
    `npx wrangler d1 migrations apply smart-scanner-ppi --remote`.
    Alternatively, run the migration SQL file against the remote database
    through the D1 console. Confirm the five PPI tables and triggers exist.
-4. Configure these Worker variables:
+4. The second migration seeds four draft canonical products (rice, 2% milk, black beans and sugar). A reviewer must inspect and activate each product before it can accept observations. The seed does not assert a defined geographic market or make aggregator prices eligible for index export.\n5. Configure these Worker variables:
    - `PPI_ACCESS_TEAM_DOMAIN`: exact HTTPS issuer, e.g.
      `https://<team-name>.cloudflareaccess.com` (no trailing slash).
    - `PPI_ACCESS_AUD`: Access application's audience tag.
    - `PPI_REVIEWER_EMAILS`: comma-separated allowlist of reviewer email
      addresses, normalized to lowercase.
-5. Protect the `/api/ppi/*` path with a Cloudflare Access self-hosted
+6. Protect the `/api/ppi/*` path with a Cloudflare Access self-hosted
    application. Do not put the entire Smart Scanner hostname behind Access
    unless the intent is to make the whole scanner private. Allow only intended
    users to reach the PPI API and keep the application's audience consistent
    with `PPI_ACCESS_AUD`.
-6. Deploy and smoke-test: unauthenticated API calls must return 401; a valid
+7. Deploy and smoke-test: unauthenticated API calls must return 401; a valid
    non-reviewer can submit but cannot read the review queue or approve; a
    reviewer can create/activate a product, review a receipt and export it.
    An asking-price observation must never appear in the eligible export.
