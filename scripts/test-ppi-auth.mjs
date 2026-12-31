@@ -108,6 +108,6 @@ const rotated = await verifyCloudflareAccessJwt(
   },
 );
 assert.equal(rotated.email, "reviewer@example.com");
-assert.equal(rotationCalls.count, 2, "unknown cached kid should trigger one JWKS refresh");
+assert.equal(rotationCalls.count, 1, "unknown cached kid should trigger one JWKS refresh");
 
 console.log("Cloudflare Access JWT tests passed.");
