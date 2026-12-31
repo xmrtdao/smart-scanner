@@ -10,7 +10,8 @@ class PpiLedgerMigrationTests(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
         self.db.execute("PRAGMA foreign_keys = ON")
-        for migration in sorted(MIGRATIONS.glob("*.sql")):\n            self.db.executescript(migration.read_text(encoding="utf-8"))
+        for migration in sorted(MIGRATIONS.glob("*.sql")):
+            self.db.executescript(migration.read_text(encoding="utf-8"))
         self.db.execute(
             """INSERT INTO ppi_products
             (canonical_product_id, category, display_name, base_unit, status, created_at, updated_at)
