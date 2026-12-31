@@ -103,7 +103,7 @@ export function summarise(comps: Comp[]) {
  */
 export async function fetchEbayPriceObservations(query: string): Promise<PriceObservation[]> {
   const comps = await fetchEbayComps(query);
-  return comps.map((comp) => ({
+  return comps.map((comp): PriceObservation => ({
     schemaVersion: "1.0",
     observationId: crypto.randomUUID(),
     product: {
@@ -130,7 +130,7 @@ export async function fetchEbayPriceObservations(query: string): Promise<PriceOb
       ...(comp.sourceRecordId ? { sourceRecordId: comp.sourceRecordId } : {}),
       capturedAt: new Date().toISOString(),
       collectorId: "smart-scanner-server",
-      collectionMethod: "permitted_scrape",
+      collectionMethod: "automated_capture",
     },
     quality: { verification: "unverified" },
   }));
