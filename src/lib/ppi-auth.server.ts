@@ -39,12 +39,17 @@ function decodeJsonPart<T>(value: string): T {
   return JSON.parse(new TextDecoder().decode(decodeBase64Url(value))) as T;
 }
 
-async function getAccessKeys(teamDomain: string): Promise<AccessJwk[]> {
-  if (jwksCache && jwksCache.expiresAt > Date.now()) return jwksCache.keys;
+async function getAccessKeys(teamDomain: string, forceRefresh = false): Promise<AccessJwk[]> {
+  if (!forceRefresh && jwksCache && jwksCache.expiresAt > Date.now()) return jwksCache.keys;
 
-  const response = await fetch(new URL("/cdn-cgi/access/certs", teamDomain), {
-    headers: { Accept: "application/json" },
-  });
+  let response: Response;
+  try {
+    response = await fetch(new URL("/cdn-cgi/access/certs", teamDomain), {
+      headers: { Accept: "application/json" },
+    });
+  } catch {
+    throw new PpiAuthError("Unable to retrieve Access signing keys", 503);
+  }
   if (!response.ok) throw new PpiAuthError("Unable to retrieve Access signing keys", 503);
   const payload = (await response.json()) as { keys?: AccessJwk[] };
   if (!Array.isArray(payload.keys) || payload.keys.length === 0) {
@@ -85,9 +90,19 @@ async function verifyAccessToken(
     throw new PpiAuthError("Access token is not yet valid", 401);
   }
 
-  const keyData = (await getAccessKeys(teamDomain)).find(
-    (key) => key.kid === header.kid && key.kty === "RSA" && (!key.alg || key.alg === "RS256"),
-  );
+  if (token.length > 16_384) throw new PpiAuthError("Access token is too large", 401);
+  const findSigningKey = (keys: AccessJwk[]) =>
+    keys.find(
+      (key) =>
+        key.kid === header.kid &&
+        key.kty === "RSA" &&
+        (!key.alg || key.alg === "RS256") &&
+        (!key.use || key.use === "sig"),
+    );
+  let keyData = findSigningKey(await getAccessKeys(teamDomain));
+  if (!keyData) {
+    keyData = findSigningKey(await getAccessKeys(teamDomain, true));
+  }
   if (!keyData) throw new PpiAuthError("Unknown Access signing key", 401);
 
   let valid = false;
@@ -182,9 +197,14 @@ export function ppiErrorResponse(error: unknown): Response {
   if (error && typeof error === "object" && "issues" in error) {
     return Response.json({ error: "Request validation failed", details: error.issues }, { status: 400 });
   }
-  const message = error instanceof Error ? error.message : "Unexpected PPI service error";
-  const status = /not found/i.test(message) ? 404 : /already|only pending|must be|requires/i.test(message) ? 409 : 400;
-  return Response.json({ error: message }, { status });
+  const message = error instanceof Error ? error.message : "";
+  if (/not found/i.test(message)) {
+    return Response.json({ error: message }, { status: 404 });
+  }
+  if (/already|only pending|must be|requires|reason is required|missing or not active|not in draft/i.test(message)) {
+    return Response.json({ error: message }, { status: 409 });
+  }
+  return Response.json({ error: "Internal PPI service error" }, { status: 500 });
 }
 
 export async function readPpiJson(request: Request, maxBytes = 64 * 1024): Promise<unknown> {
