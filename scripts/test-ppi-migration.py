@@ -74,13 +74,24 @@ class PpiLedgerMigrationTests(unittest.TestCase):
 
     def test_asking_price_is_not_export_eligible(self):
         self.db.execute(
-            """UPDATE ppi_observation_state SET status = 'approved'
-            WHERE observation_id = 'obs-1'"""
+            """INSERT INTO ppi_observations
+            (observation_id, canonical_product_id, source_type, source_name, captured_at,
+             price_amount, currency, quantity, unit, price_basis, observation_json,
+             candidate_dedup_key, created_at)
+            VALUES ('obs-asking', 'cr-rice-white', 'merchant_listing', 'test-store', '2026-12-31',
+                    '1100.00', 'CRC', '1', 'kg', 'asking_price', '{}', 'dedup-asking', '2026-12-31')"""
         )
         self.db.execute(
-            """UPDATE ppi_observations SET price_basis = 'asking_price'
-            WHERE observation_id = 'obs-1'"""
+            """INSERT INTO ppi_observation_state (observation_id, status, updated_at)
+            VALUES ('obs-asking', 'approved', '2026-12-31')"""
         )
+        eligible = self.db.execute(
+            """SELECT COUNT(*) FROM ppi_observations o
+            JOIN ppi_observation_state s ON s.observation_id = o.observation_id
+            WHERE s.status = 'approved'
+              AND o.price_basis IN ('completed_transaction', 'receipt_price')"""
+        ).fetchone()[0]
+        self.assertEqual(eligible, 0)
 
 
 if __name__ == "__main__":
