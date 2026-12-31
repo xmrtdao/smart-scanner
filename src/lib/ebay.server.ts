@@ -1,4 +1,5 @@
 import type { Comp } from "./thrift";
+import type { PriceObservation } from "./ppi-observation";
 
 const FIRECRAWL = "https://api.firecrawl.dev/v2/scrape";
 
@@ -43,6 +44,8 @@ function parseListings(markdown: string): Comp[] {
         price,
         condition: condition || "Unspecified",
         note: "Current asking price on eBay",
+        sourceUrl: link[2],
+        sourceRecordId: id,
       });
     }
     if (out.length >= 25) break;
@@ -89,4 +92,46 @@ export function summarise(comps: Comp[]) {
   if (kept.length < 3) return null;
   const q = (p: number) => kept[Math.min(kept.length - 1, Math.floor(kept.length * p))] ?? 0;
   return { low: q(0.15), median: q(0.5), high: q(0.85), count: kept.length };
+}
+
+
+/**
+ * Convert current eBay listings into PPI-compatible observations.
+ * These are ASKING prices only, not completed sales or verified transactions.
+ * eBay.com search does not establish the seller's physical market, so geography
+ * is intentionally omitted rather than inferred.
+ */
+export async function fetchEbayPriceObservations(query: string): Promise<PriceObservation[]> {
+  const comps = await fetchEbayComps(query);
+  return comps.map((comp) => ({
+    schemaVersion: "1.0",
+    observationId: crypto.randomUUID(),
+    product: {
+      canonicalProductId: `unresolved:${comp.sourceRecordId ?? comp.title.toLowerCase()}`,
+      category: "unclassified",
+      title: comp.title,
+      condition: /new/i.test(comp.condition) ? "new" : /refurb/i.test(comp.condition) ? "refurbished" : /used|pre-owned/i.test(comp.condition) ? "used" : "unknown",
+    },
+    price: {
+      amount: comp.price.toFixed(2),
+      currency: "USD",
+      quantity: "1",
+      unit: "item",
+      taxIncluded: "unknown",
+      shippingIncluded: "unknown",
+      promotion: "unknown",
+    },
+    priceBasis: "asking_price",
+    availability: "available",
+    source: {
+      sourceType: "marketplace_listing",
+      sourceName: "eBay",
+      ...(comp.sourceUrl ? { sourceUrl: comp.sourceUrl } : {}),
+      ...(comp.sourceRecordId ? { sourceRecordId: comp.sourceRecordId } : {}),
+      capturedAt: new Date().toISOString(),
+      collectorId: "smart-scanner-server",
+      collectionMethod: "permitted_scrape",
+    },
+    quality: { verification: "unverified" },
+  }));
 }
