@@ -3,14 +3,14 @@ import unittest
 from pathlib import Path
 
 
-MIGRATION = Path(__file__).parents[1] / "migrations" / "0001_ppi_observation_ledger.sql"
+MIGRATIONS = Path(__file__).parents[1] / "migrations"
 
 
 class PpiLedgerMigrationTests(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
         self.db.execute("PRAGMA foreign_keys = ON")
-        self.db.executescript(MIGRATION.read_text(encoding="utf-8"))
+        for migration in sorted(MIGRATIONS.glob("*.sql")):\n            self.db.executescript(migration.read_text(encoding="utf-8"))
         self.db.execute(
             """INSERT INTO ppi_products
             (canonical_product_id, category, display_name, base_unit, status, created_at, updated_at)
@@ -33,6 +33,20 @@ class PpiLedgerMigrationTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
+
+
+    def test_seed_catalog_is_draft_and_audited(self):
+        products = self.db.execute(
+            """SELECT canonical_product_id, status FROM ppi_products
+            WHERE canonical_product_id LIKE 'cr-cba:%' ORDER BY canonical_product_id"""
+        ).fetchall()
+        self.assertEqual(len(products), 4)
+        self.assertTrue(all(status == "draft" for _, status in products))
+        events = self.db.execute(
+            """SELECT COUNT(*) FROM ppi_product_events
+            WHERE actor_id = 'system:migration' AND event_type = 'created'"""
+        ).fetchone()[0]
+        self.assertEqual(events, 4)
 
     def test_product_events_are_append_only(self):
         self.db.execute(
