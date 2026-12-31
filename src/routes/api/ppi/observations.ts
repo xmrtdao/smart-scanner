@@ -3,6 +3,7 @@ import {
   getPpiDatabase,
   ppiErrorResponse,
   requirePpiIdentity,
+  readPpiJson,
   requireSameOrigin,
 } from "@/lib/ppi-auth.server";
 import { listPendingObservations, submitObservation } from "@/lib/ppi-ledger.server";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/api/ppi/observations")({
           const identity = await requirePpiIdentity(request);
           const result = await submitObservation(
             getPpiDatabase(),
-            await request.json(),
+            await readPpiJson(request),
             identity.email,
           );
           return Response.json(result, {
