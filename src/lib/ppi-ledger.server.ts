@@ -220,3 +220,54 @@ export async function exportApprovedObservations(
     .all<{ observation_json: string }>();
   return (result.results ?? []).map((row) => PriceObservationSchema.parse(JSON.parse(row.observation_json)));
 }
+
+export const CanonicalProductInputSchema = z.object({
+  canonicalProductId: z.string().min(1).max(160),
+  category: z.string().min(1).max(120),
+  displayName: z.string().min(1).max(240),
+  variantKey: z.string().max(160).optional(),
+  baseUnit: z.enum([
+    "item", "kg", "g", "litre", "ml", "metre", "sqm", "kwh", "hour", "month",
+  ]),
+  attributes: z.record(z.string(), z.unknown()).default({}),
+});
+
+export type CanonicalProductInput = (typeof CanonicalProductInputSchema)["_output"];
+
+/** New catalog entries begin as drafts and cannot accept observations. */
+export async function createCanonicalProduct(
+  db: PpiD1Database,
+  input: unknown,
+): Promise<{ canonicalProductId: string; status: "draft" }> {
+  const product = CanonicalProductInputSchema.parse(input);
+  const timestamp = now();
+  await db.prepare(
+    `INSERT INTO ppi_products (
+      canonical_product_id, category, display_name, variant_key, base_unit,
+      attributes_json, status, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+  ).bind(
+    product.canonicalProductId,
+    product.category,
+    product.displayName,
+    product.variantKey ?? null,
+    product.baseUnit,
+    JSON.stringify(product.attributes),
+    timestamp,
+    timestamp,
+  ).run();
+  return { canonicalProductId: product.canonicalProductId, status: "draft" };
+}
+
+/** Catalog activation is a deliberate reviewer action, not an AI auto-match. */
+export async function activateCanonicalProduct(
+  db: PpiD1Database,
+  canonicalProductId: string,
+): Promise<void> {
+  const result = await db.prepare(
+    "UPDATE ppi_products SET status = 'active', updated_at = ? WHERE canonical_product_id = ? AND status = 'draft'",
+  ).bind(now(), canonicalProductId).run();
+  if (!result.meta?.changes) {
+    throw new Error("Canonical product not found or not in draft state");
+  }
+}
