@@ -60,6 +60,7 @@ function Index() {
   const [scans, setScans] = useState<Scan[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
+  const [blocked, setBlocked] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -68,7 +69,6 @@ function Index() {
   const pausedRef = useRef(false);
   const sceneRef = useRef(0); // bumps whenever the view changes
   const lastResultAt = useRef(0);
-
 
   useEffect(() => {
     setScans(loadScans());
@@ -109,10 +109,8 @@ function Index() {
           diff += Math.abs((now[i] ?? 0) - (prev[i] ?? 0));
         }
         const avg = diff / (now.length / 4);
-        if (avg > 14) {
-          sceneRef.current += 1; // invalidate any in-flight detection
-          setLive([]);
-        }
+        // Only a genuine pan (not handheld shake) invalidates in-flight work.
+        if (avg > 38) sceneRef.current += 1;
       }
       prev = new Uint8ClampedArray(now);
     }, 200);
@@ -120,16 +118,15 @@ function Index() {
     return () => clearInterval(id);
   }, []);
 
-  // Expire boxes that are older than a couple of seconds.
+  // Expire boxes that no longer have fresh results behind them.
   useEffect(() => {
     const id = setInterval(() => {
-      if (lastResultAt.current && Date.now() - lastResultAt.current > 2500) {
+      if (lastResultAt.current && Date.now() - lastResultAt.current > 5000) {
         setLive((cur) => (cur.length ? [] : cur));
       }
     }, 500);
     return () => clearInterval(id);
   }, []);
-
 
   // Auto-start the rear camera and keep a detection loop running.
   useEffect(() => {
@@ -153,7 +150,8 @@ function Index() {
         }
         void tick();
       } catch {
-        if (!cancelled) setCameraError("Camera access is blocked. Allow the camera to start scanning.");
+        if (!cancelled)
+          setCameraError("Camera access is blocked. Allow the camera to start scanning.");
       }
     };
 
@@ -161,8 +159,8 @@ function Index() {
 
     const tick = async () => {
       while (loopRef.current && !cancelled) {
-        // Keep up to two requests in flight so panning updates fast.
-        if (!pausedRef.current && pending < 2) {
+        // One request at a time: live scanning costs AI credits per frame.
+        if (!pausedRef.current && pending < 1) {
           const frame = grabFrame();
           if (frame) {
             const scene = sceneRef.current;
@@ -171,12 +169,25 @@ function Index() {
             setScanning(true);
             void detect({ data: { image: frame } })
               .then((out) => {
+                if (out.unavailableReason) {
+                  loopRef.current = false;
+                  setLive([]);
+                  setBlocked(out.unavailableReason);
+                  return;
+                }
                 // Discard results captured before the last pan.
                 if (cancelled || scene !== sceneRef.current) return;
                 lastResultAt.current = Date.now();
                 setLive(out.items ?? []);
               })
-              .catch(() => undefined)
+              .catch((error: unknown) => {
+                const msg = error instanceof Error ? error.message : "";
+                // Out of credits / rate limited: stop hammering the gateway.
+                if (/credit|Too many requests|not configured/i.test(msg)) {
+                  loopRef.current = false;
+                  setBlocked(msg || "Live scanning is unavailable right now.");
+                }
+              })
               .finally(() => {
                 pending -= 1;
                 inflight.current = pending > 0;
@@ -184,7 +195,7 @@ function Index() {
               });
           }
         }
-        await new Promise((r) => setTimeout(r, 250));
+        await new Promise((r) => setTimeout(r, 700));
       }
     };
 
@@ -287,7 +298,9 @@ function Index() {
           <div>
             <h1 className="font-display text-base leading-none tracking-tight">Thrifty Picker</h1>
             <p className="text-[11px] text-white/70">
-              {scanning ? "Scanning…" : `${live.length} item${live.length === 1 ? "" : "s"} in view`}
+              {scanning
+                ? "Scanning…"
+                : `${live.length} item${live.length === 1 ? "" : "s"} in view`}
             </p>
           </div>
         </div>
@@ -324,6 +337,13 @@ function Index() {
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {blocked && (
+        <div className="absolute inset-x-3 top-20 rounded-xl border border-amber-400/40 bg-black/85 p-3 text-center text-xs backdrop-blur">
+          <p className="font-semibold text-amber-300">Live scanning paused</p>
+          <p className="mt-1 text-white/80">{blocked}</p>
         </div>
       )}
 
@@ -379,14 +399,20 @@ function SavedSheet({
     <div className="absolute inset-0 z-10 flex flex-col bg-background/95 text-foreground backdrop-blur">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <h2 className="font-display text-lg">Saved finds</h2>
-        <button onClick={onClose} aria-label="Back to camera" className="grid size-9 place-items-center rounded-lg border border-input">
+        <button
+          onClick={onClose}
+          aria-label="Back to camera"
+          className="grid size-9 place-items-center rounded-lg border border-input"
+        >
           <X className="size-4" />
         </button>
       </div>
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {current && <Detail scan={current} onDelete={() => onDelete(current.id)} />}
         {ranked.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nothing saved yet — tap an item on the camera.</p>
+          <p className="text-sm text-muted-foreground">
+            Nothing saved yet — tap an item on the camera.
+          </p>
         )}
         <ul className="space-y-2">
           {ranked.map((s) => {
@@ -401,12 +427,16 @@ function SavedSheet({
                 >
                   <img src={s.image} alt="" className="size-12 rounded-lg object-cover" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{s.identification.name}</span>
+                    <span className="block truncate text-sm font-medium">
+                      {s.identification.name}
+                    </span>
                     <span className="block text-xs text-muted-foreground">
                       List ~{money(s.research.suggestedListPrice)}
                     </span>
                   </span>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${toneClass[v.tone]}`}>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${toneClass[v.tone]}`}
+                  >
                     {v.label}
                   </span>
                 </button>
@@ -427,12 +457,18 @@ function Detail({ scan, onDelete }: { scan: Scan; onDelete: () => void }) {
     <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${toneClass[v.tone]}`}>
+          <span
+            className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${toneClass[v.tone]}`}
+          >
             {v.label}
           </span>
           <h3 className="mt-2 font-display text-xl leading-tight">{scan.identification.name}</h3>
           <p className="text-sm text-muted-foreground">
-            {[scan.identification.brand, scan.identification.category, scan.identification.condition]
+            {[
+              scan.identification.brand,
+              scan.identification.category,
+              scan.identification.condition,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>

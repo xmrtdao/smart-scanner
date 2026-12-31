@@ -1,0 +1,62 @@
+name: PPI observation contract checks
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "src/lib/ppi-observation.ts"
+      - "src/lib/ppi-ledger.server.ts"
+      - "src/lib/ppi-auth.server.ts"
+      - "src/lib/ppi-access-token.ts"
+      - "src/routes/api/ppi/**"
+      - "src/types/**"
+      - "src/lib/ebay.server.ts"
+      - "src/lib/scan.functions.ts"
+      - "src/lib/thrift.ts"
+      - "docs/ppi-observation-pipeline.md"
+      - "docs/ppi-observation-ledger.md"
+      - "migrations/**"
+      - "src/lib/ppi-ledger.server.ts"
+      - "src/lib/ppi-auth.server.ts"
+      - "src/routes/api/ppi/**"
+      - "src/types/**"
+      - "data/ppi/**"
+      - "scripts/**"
+      - "package.json"
+      - "vite.config.ts"
+      - "nitro.config.ts"
+      - ".github/workflows/ppi-observation.yml"
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "src/lib/ppi-observation.ts"
+      - "src/lib/ebay.server.ts"
+      - "src/lib/scan.functions.ts"
+      - "src/lib/thrift.ts"
+      - "docs/ppi-observation-pipeline.md"
+      - "nitro.config.ts"
+      - ".github/workflows/ppi-observation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --write "src/lib/ppi*.ts" "src/routes/api/ppi/**/*.ts" "src/types/**/*.d.ts" src/lib/ai.server.ts src/lib/scan.functions.ts src/lib/ebay.server.ts scripts/test-ppi-fixture.mjs scripts/test-ppi-auth.mjs
+      - run: npm run lint
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test-ppi-migration.py
+      - run: npm run test:ppi
+      - run: npm run build
+      - run: npx tsc --noEmit
